@@ -1,20 +1,48 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { AppModal } from "./components/feedback/AppModal";
 import { Sidebar } from "./components/layout/Sidebar";
 import {
-  currentUser,
   documents,
   initialMessages,
   initialSessions,
   members,
 } from "./data/mockData";
+import { LoginView } from "./features/auth/LoginView";
+import { useAuth } from "./features/auth/useAuth";
 import { ChatView } from "./features/chat/ChatView";
+import {
+  findConversationForMessage,
+  mapOpenIMConversation,
+  mapOpenIMMessage,
+} from "./features/chat/openimMappers";
 import { ContactsView } from "./features/contacts/ContactsView";
 import { DocumentsView } from "./features/documents/DocumentsView";
 import { ProfileView } from "./features/profile/ProfileView";
+import { openIM, SessionType } from "./services/openim";
+import { getOpenIMCredentials, isOpenIMEnabled } from "./services/openimConfig";
 import "./App.css";
 
+const openIMEnabled = isOpenIMEnabled();
+
 function App() {
+  const auth = useAuth();
+
+  if (auth.status !== "authenticated") {
+    return (
+      <LoginView
+        status={auth.status}
+        error={auth.error}
+        allowAuthBypass={auth.allowAuthBypass}
+        onLogin={auth.login}
+        onEnterDemo={auth.enterDemo}
+      />
+    );
+  }
+
+  return <WorkspaceApp currentUser={auth.user} onAuthLogout={auth.logout} />;
+}
+
+function WorkspaceApp({ currentUser, onAuthLogout }) {
   const [activeModule, setActiveModule] = useState("message");
   const [sessions, setSessions] = useState(initialSessions);
   const [activeSessionId, setActiveSessionId] = useState(101);
@@ -28,7 +56,94 @@ function App() {
   const [selectedDocument, setSelectedDocument] = useState(null);
   const [modal, setModal] = useState(null);
   const [toast, setToast] = useState("");
+  const [connectionStatus, setConnectionStatus] = useState(
+    openIMEnabled ? "connecting" : "mock",
+  );
   const messageEndRef = useRef(null);
+  const sessionsRef = useRef(sessions);
+
+  useEffect(() => {
+    sessionsRef.current = sessions;
+  }, [sessions]);
+
+  useEffect(() => {
+    if (!openIMEnabled) return undefined;
+
+    let disposed = false;
+
+    async function loadConversations() {
+      const rawConversations = await openIM.getConversations();
+      if (disposed) return;
+      const mapped = rawConversations.map(mapOpenIMConversation);
+      if (mapped.length > 0) {
+        setSessions(mapped);
+        setActiveSessionId((current) =>
+          mapped.some((item) => item.id === current) ? current : mapped[0].id,
+        );
+      }
+    }
+
+    function mergeConversations(rawConversations) {
+      const changed = rawConversations.map(mapOpenIMConversation);
+      setSessions((items) => {
+        const byID = new Map(items.map((item) => [item.id, item]));
+        changed.forEach((item) => byID.set(item.id, item));
+        return [...byID.values()].sort(
+          (left, right) =>
+            (right.raw?.latestMsgSendTime || 0) -
+            (left.raw?.latestMsgSendTime || 0),
+        );
+      });
+    }
+
+    async function receiveMessages(rawMessages) {
+      let needsConversationRefresh = false;
+      rawMessages.forEach((rawMessage) => {
+        const conversation = findConversationForMessage(
+          sessionsRef.current,
+          rawMessage,
+          openIM.userID,
+        );
+        if (!conversation) {
+          needsConversationRefresh = true;
+          return;
+        }
+
+        const message = mapOpenIMMessage(rawMessage, openIM.userID);
+        setMessages((items) => ({
+          ...items,
+          [conversation.id]: appendUnique(items[conversation.id], message),
+        }));
+      });
+      if (needsConversationRefresh) await loadConversations();
+    }
+
+    const unsubscribeConnection = openIM.subscribeToConnection((event) => {
+      if (disposed) return;
+      setConnectionStatus(event.status);
+      if (event.error) notify(event.error.message);
+    });
+    const unsubscribeConversations =
+      openIM.subscribeToConversations(mergeConversations);
+    const unsubscribeMessages = openIM.subscribeToMessages(receiveMessages);
+
+    openIM
+      .connect(getOpenIMCredentials())
+      .then(loadConversations)
+      .catch((error) => {
+        if (!disposed) {
+          setConnectionStatus("error");
+          notify(error.message);
+        }
+      });
+
+    return () => {
+      disposed = true;
+      unsubscribeConnection();
+      unsubscribeConversations();
+      unsubscribeMessages();
+    };
+  }, []);
 
   const activeSession = sessions.find(
     (session) => session.id === activeSessionId,
@@ -56,20 +171,52 @@ function App() {
     window.setTimeout(() => setToast(""), 2200);
   }
 
-  function openSession(sessionId) {
+  async function openSession(sessionId) {
     setActiveSessionId(sessionId);
     setSessions((items) =>
       items.map((session) =>
         session.id === sessionId ? { ...session, unread: 0 } : session,
       ),
     );
-    // API: GET /api/v1/sessions/:id/messages?page=1&page_size=20
-    // OpenIM: getAdvancedHistoryMessageListReverse / getAdvancedHistoryMessageList
+    if (!openIMEnabled) return;
+    const session = sessionsRef.current.find((item) => item.id === sessionId);
+    if (!session?.conversationID) return;
+    try {
+      const history = await openIM.getHistory(session.conversationID);
+      setMessages((items) => ({
+        ...items,
+        [sessionId]: history.messageList
+          .map((message) => mapOpenIMMessage(message, openIM.userID))
+          .reverse(),
+      }));
+      await openIM.markConversationRead(session.conversationID);
+    } catch (error) {
+      notify(error.message);
+    }
   }
 
-  function sendMessage() {
+  async function sendMessage() {
     const content = draft.trim();
     if (!content) return;
+
+    if (openIMEnabled && activeSession?.raw) {
+      try {
+        const rawMessage = await openIM.sendText(activeSession.raw, content);
+        const message = mapOpenIMMessage(rawMessage, openIM.userID);
+        setMessages((items) => ({
+          ...items,
+          [activeSessionId]: appendUnique(items[activeSessionId], message),
+        }));
+        setDraft("");
+        window.setTimeout(
+          () => messageEndRef.current?.scrollIntoView({ behavior: "smooth" }),
+          10,
+        );
+      } catch (error) {
+        notify(error.message);
+      }
+      return;
+    }
 
     const message = {
       id: Date.now(),
@@ -105,8 +252,28 @@ function App() {
     // OpenIM: createTextMessage(content), then sendMessage({ recvID/groupID, message })
   }
 
-  function startPrivateChat(member) {
-    // API: POST /api/v1/sessions, body: { type: 1, user_id: member.id }
+  async function startPrivateChat(member) {
+    if (openIMEnabled) {
+      try {
+        const sourceID = String(member.openimUserID || member.id);
+        const rawConversation = await openIM.getConversation(
+          sourceID,
+          SessionType.Single,
+        );
+        const conversation = mapOpenIMConversation(rawConversation);
+        setSessions((items) => [
+          conversation,
+          ...items.filter((item) => item.id !== conversation.id),
+        ]);
+        setActiveSessionId(conversation.id);
+        setActiveModule("message");
+        return;
+      } catch (error) {
+        notify(error.message);
+        return;
+      }
+    }
+
     let target = sessions.find(
       (session) => session.type === 1 && session.name === member.name,
     );
@@ -130,7 +297,29 @@ function App() {
     setModal(null);
   }
 
-  function createGroup() {
+  async function createGroup() {
+    if (openIMEnabled) {
+      try {
+        const group = await openIM.createGroup(
+          "新项目讨论组",
+          members
+            .slice(0, 3)
+            .map((member) => String(member.openimUserID || member.id)),
+        );
+        const rawConversation = await openIM.getConversation(
+          group.groupID,
+          SessionType.Group,
+        );
+        const conversation = mapOpenIMConversation(rawConversation);
+        setSessions((items) => [conversation, ...items]);
+        setActiveSessionId(conversation.id);
+        setModal(null);
+      } catch (error) {
+        notify(error.message);
+      }
+      return;
+    }
+
     const group = {
       id: Date.now(),
       type: 2,
@@ -149,10 +338,15 @@ function App() {
     // API: POST /api/v1/sessions, body: { type: 2, name, member_ids }
   }
 
-  function logout() {
-    notify("演示模式：已标注退出接口接入点");
-    setModal(null);
-    // API: POST /api/v1/auth/logout
+  async function logout() {
+    try {
+      if (openIMEnabled) await openIM.logout();
+    } catch (error) {
+      console.warn("OpenIM logout failed; continuing business logout", error);
+    } finally {
+      await onAuthLogout();
+      setModal(null);
+    }
   }
 
   return (
@@ -173,6 +367,7 @@ function App() {
           draft={draft}
           query={sessionQuery}
           totalUnread={totalUnread}
+          connectionStatus={connectionStatus}
           endRef={messageEndRef}
           onQueryChange={(event) => setSessionQuery(event.target.value)}
           onOpenSession={openSession}
@@ -234,3 +429,9 @@ function App() {
 }
 
 export default App;
+
+function appendUnique(messages = [], message) {
+  return messages.some((item) => item.id === message.id)
+    ? messages
+    : [...messages, message];
+}

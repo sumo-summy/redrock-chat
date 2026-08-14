@@ -5,6 +5,8 @@
  * `request(...)` when the backend base URL and SSO redirect URL are available.
  * Keeping HTTP details here prevents pages from becoming coupled to the API.
  */
+import { persistOpenIMCredentials } from "./openimConfig";
+
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "";
 
 async function request(path, options = {}) {
@@ -25,11 +27,23 @@ async function request(path, options = {}) {
 
 export const redrockApi = {
   // SSO callback: pass the authorization code, then persist data.token.
-  login: (code, redirectUri) =>
-    request("/api/v1/auth/login", {
+  login: async (code, redirectUri) => {
+    const data = await request("/api/v1/auth/login", {
       method: "POST",
       body: JSON.stringify({ code, redirect_uri: redirectUri }),
-    }),
+    });
+    localStorage.setItem("redrock_token", data.token);
+    const im = data.openim || data.open_im || data.im;
+    if (im) {
+      persistOpenIMCredentials({
+        userID: im.userID || im.user_id,
+        token: im.token,
+        apiAddr: im.apiAddr || im.api_addr,
+        wsAddr: im.wsAddr || im.ws_addr,
+      });
+    }
+    return data;
+  },
   logout: () => request("/api/v1/auth/logout", { method: "POST" }),
   getMe: () => request("/api/v1/me"),
   getMembers: ({ keyword = "", position = "", page = 1, pageSize = 20 } = {}) =>

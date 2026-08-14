@@ -10,6 +10,7 @@ export function ChatView({
   draft,
   query,
   totalUnread,
+  connectionStatus,
   endRef,
   onQueryChange,
   onOpenSession,
@@ -51,7 +52,11 @@ export function ChatView({
       </section>
 
       <section className="chat-panel">
-        <ChatHeader activeSession={activeSession} onOpenModal={onOpenModal} />
+        <ChatHeader
+          activeSession={activeSession}
+          connectionStatus={connectionStatus}
+          onOpenModal={onOpenModal}
+        />
         <MessageList
           messages={messages[activeSessionId] || []}
           activeSession={activeSession}
@@ -89,7 +94,16 @@ function SessionItem({ session, active, onClick }) {
   );
 }
 
-function ChatHeader({ activeSession, onOpenModal }) {
+function ChatHeader({ activeSession, connectionStatus, onOpenModal }) {
+  const statusText = {
+    mock: activeSession.subtitle,
+    connecting: "OpenIM 连接中…",
+    connected: activeSession.subtitle,
+    error: "OpenIM 连接失败",
+    expired: "OpenIM 凭证已过期",
+    kicked: "账号已在其他设备登录",
+  }[connectionStatus];
+
   return (
     <header className="chat-header">
       <div className="chat-person">
@@ -97,8 +111,10 @@ function ChatHeader({ activeSession, onOpenModal }) {
         <div>
           <h2>{activeSession.name}</h2>
           <p>
-            <span className="status-dot" />
-            {activeSession.subtitle}
+            <span
+              className={`status-dot ${connectionStatus === "error" || connectionStatus === "expired" || connectionStatus === "kicked" ? "error" : ""}`}
+            />
+            {statusText}
           </p>
         </div>
       </div>
