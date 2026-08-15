@@ -162,6 +162,7 @@ export const members = [
     position: "部长",
     email: "zhouyang@redrock.team",
     color: "#ef8354",
+    openimUserID: "test_user_2",
   },
   {
     id: 3,
@@ -171,6 +172,7 @@ export const members = [
     position: "部员",
     email: "chenxin@redrock.team",
     color: "#46a28d",
+    openimUserID: "test_user_3",
   },
   {
     id: 4,
@@ -180,6 +182,7 @@ export const members = [
     position: "站长",
     email: "luoqi@redrock.team",
     color: "#8b6edb",
+    openimUserID: "test_user_4",
   },
   {
     id: 5,
@@ -189,6 +192,7 @@ export const members = [
     position: "部员",
     email: "zhangran@redrock.team",
     color: "#4e83e6",
+    openimUserID: "test_user_5",
   },
   {
     id: 6,
@@ -198,6 +202,7 @@ export const members = [
     position: "部长",
     email: "heyu@redrock.team",
     color: "#dd6d99",
+    openimUserID: "test_user_6",
   },
   {
     id: 7,
@@ -207,6 +212,7 @@ export const members = [
     position: "部员",
     email: "xufan@redrock.team",
     color: "#3d9b94",
+    openimUserID: "test_user_7",
   },
 ];
 

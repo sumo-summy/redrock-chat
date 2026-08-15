@@ -1,9 +1,9 @@
-@import url("https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600;700&display=swap");
-
 :root {
-  font-family: "DM Sans", "Noto Sans SC", "PingFang SC", sans-serif;
-  color: #252321;
-  background: #f5f4f1;
+  font-family:
+    Inter, "SF Pro Text", "Segoe UI", "Noto Sans SC", "PingFang SC",
+    "Microsoft YaHei", sans-serif;
+  color: #252936;
+  background: #fff;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
 }
@@ -28,6 +28,6 @@ button {
 button:focus-visible,
 input:focus-visible,
 textarea:focus-visible {
-  outline: 2px solid rgba(219, 69, 61, 0.35);
+  outline: 2px solid rgba(126, 143, 225, 0.42);
   outline-offset: 2px;
 }

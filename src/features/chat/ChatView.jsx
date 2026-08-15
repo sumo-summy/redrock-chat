@@ -170,7 +170,6 @@ function MessageComposer({ draft, recipient, onDraftChange, onSend }) {
         <button title="表情">
           <Icon name="smile" size={19} />
         </button>
-        <span>Enter 发送 · Shift + Enter 换行</span>
       </div>
       <div className="composer-row">
         <textarea

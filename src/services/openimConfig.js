@@ -6,11 +6,16 @@ export function isOpenIMEnabled() {
 
 export function getOpenIMCredentials() {
   const stored = readStoredCredentials();
+  // 开发模式下优先使用环境变量，避免 localStorage 缓存旧凭证
+  const envUserID = import.meta.env.VITE_OPENIM_USER_ID;
+  const envToken = import.meta.env.VITE_OPENIM_TOKEN;
+  const envApiAddr = import.meta.env.VITE_OPENIM_API_ADDR;
+  const envWsAddr = import.meta.env.VITE_OPENIM_WS_ADDR;
   return {
-    userID: stored.userID || import.meta.env.VITE_OPENIM_USER_ID || "",
-    token: stored.token || import.meta.env.VITE_OPENIM_TOKEN || "",
-    apiAddr: stored.apiAddr || import.meta.env.VITE_OPENIM_API_ADDR || "",
-    wsAddr: stored.wsAddr || import.meta.env.VITE_OPENIM_WS_ADDR || "",
+    userID: envUserID || stored.userID || "",
+    token: envToken || stored.token || "",
+    apiAddr: envApiAddr || stored.apiAddr || "",
+    wsAddr: envWsAddr || stored.wsAddr || "",
   };
 }
 

@@ -193,15 +193,21 @@ async function connectSdk(credentials) {
     await client.logout();
   }
 
-  await client.login({
-    userID,
-    token,
-    platformID: Platform.Web,
-    apiAddr,
-    wsAddr,
-    logLevel: import.meta.env.DEV ? LogLevel.Debug : LogLevel.Warn,
-    isLogStandardOutput: import.meta.env.DEV,
-  });
+  try {
+    await client.login({
+      userID,
+      token,
+      platformID: Platform.Web,
+      apiAddr,
+      wsAddr,
+      logLevel: import.meta.env.DEV ? LogLevel.Debug : LogLevel.Warn,
+      isLogStandardOutput: import.meta.env.DEV,
+    });
+  } catch (err) {
+    const msg = err?.errMsg || err?.data?.errMsg || err?.message || "登录失败";
+    const code = err?.errCode || err?.data?.errCode || err?.code || -1;
+    throw new Error(`OpenIM 登录失败 [${code}]: ${msg}`);
+  }
   currentUserID = userID;
   return (await client.getSelfUserInfo()).data;
 }
