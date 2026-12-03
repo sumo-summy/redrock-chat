@@ -1,0 +1,275 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id            String       @id
+  name          String
+  email         String       @unique
+  emailVerified Boolean      @default(false)
+  image         String?
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+  bio           String       @default("")
+  imSynced      Boolean      @default(false)
+  sessions      Session[]
+  accounts      Account[]
+  memberships   Member[]
+  messages      Message[]
+  favorites     Favorite[]
+  reactions     Reaction[]
+  blocks        Block[]      @relation("Blocker")
+  blockedBy     Block[]      @relation("Blocked")
+  uploads       Attachment[]
+}
+
+model Session {
+  id        String   @id
+  expiresAt DateTime
+  token     String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  ipAddress String?
+  userAgent String?
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model Account {
+  id                    String    @id
+  accountId             String
+  providerId            String
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@index([userId])
+}
+
+model Verification {
+  id         String   @id
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([identifier])
+}
+
+model Conversation {
+  id           String    @id @default(cuid())
+  name         String
+  kind         String    @default("GROUP")
+  directKey    String?   @unique
+  announcement String    @default("")
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  members      Member[]
+  messages     Message[]
+}
+
+model Member {
+  conversationId String
+  userId         String
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role           String       @default("MEMBER")
+  joinedAt       DateTime     @default(now())
+  lastReadAt     DateTime     @default(now())
+  pinned         Boolean      @default(false)
+  muted          Boolean      @default(false)
+  archived       Boolean      @default(false)
+
+  @@id([conversationId, userId])
+  @@index([userId])
+}
+
+model Message {
+  id             String       @id @default(cuid())
+  clientId       String
+  conversationId String
+  senderId       String
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  sender         User         @relation(fields: [senderId], references: [id], onDelete: Cascade)
+  text           String
+  quoteId        String?
+  forwardedFromId           String?
+  forwardedFromName         String?
+  forwardedFromConversation String?
+  createdAt      DateTime     @default(now())
+  editedAt       DateTime?
+  deletedAt      DateTime?
+  favorites      Favorite[]
+  reactions      Reaction[]
+  attachments    Attachment[]
+
+  @@unique([senderId, clientId])
+  @@index([conversationId, createdAt, id])
+}
+
+model Attachment {
+  id         String   @id @default(cuid())
+  fileName   String
+  storedName String   @unique
+  mimeType   String
+  size       Int
+  uploaderId String
+  messageId  String?
+  uploader   User     @relation(fields: [uploaderId], references: [id], onDelete: Cascade)
+  message    Message? @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  createdAt  DateTime @default(now())
+
+  @@index([uploaderId])
+  @@index([messageId])
+}
+
+model Favorite {
+  userId    String
+  messageId String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  message   Message  @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@id([userId, messageId])
+}
+
+model Reaction {
+  userId    String
+  messageId String
+  emoji     String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  message   Message  @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@id([userId, messageId, emoji])
+  @@index([messageId])
+}
+
+model Contact {
+  id          String   @id @default(cuid())
+  pairKey     String   @unique
+  requesterId String
+  recipientId String
+  status      String   @default("PENDING")
+  createdAt   DateTime @default(now())
+
+  @@index([requesterId])
+  @@index([recipientId])
+}
+
+model Block {
+  blockerId String
+  blockedId String
+  blocker   User     @relation("Blocker", fields: [blockerId], references: [id], onDelete: Cascade)
+  blocked   User     @relation("Blocked", fields: [blockedId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@id([blockerId, blockedId])
+  @@index([blockedId])
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  actorId   String
+  action    String
+  targetId  String
+  createdAt DateTime @default(now())
+
+  @@index([actorId, createdAt])
+}
+
+model RealtimeEvent {
+  id          BigInt   @id @default(autoincrement())
+  recipientId String
+  payload     Json
+  createdAt   DateTime @default(now())
+
+  @@index([recipientId, id])
+  @@index([createdAt])
+}
+
+model Presence {
+  userId   String   @id
+  lastSeen DateTime @updatedAt
+}
+
+model CollabDocument {
+  id        String   @id @default(cuid())
+  groupId   String
+  title     String
+  creatorId String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  deletedAt DateTime?
+  updates   DocumentUpdate[]
+  versions  DocumentVersion[]
+  comments  DocumentComment[]
+  presence  DocumentPresence[]
+
+  @@index([groupId, updatedAt])
+}
+
+model DocumentUpdate {
+  id         BigInt @id @default(autoincrement())
+  documentId String
+  actorId    String
+  data       Bytes
+  createdAt  DateTime @default(now())
+  document   CollabDocument @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  @@index([documentId, id])
+}
+
+model DocumentVersion {
+  id         String @id @default(cuid())
+  documentId String
+  actorId    String
+  content    String
+  reason     String
+  createdAt  DateTime @default(now())
+  document   CollabDocument @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  @@index([documentId, createdAt])
+}
+
+model DocumentComment {
+  id         String @id @default(cuid())
+  documentId String
+  actorId    String
+  text       String
+  quote      String
+  anchor     Json
+  mentions   String[]
+  parentId   String?
+  resolved   Boolean @default(false)
+  createdAt  DateTime @default(now())
+  document   CollabDocument @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  @@index([documentId, createdAt])
+}
+
+model DocumentPresence {
+  id         String @id
+  documentId String
+  userId     String
+  lastSeen   DateTime @default(now())
+  document   CollabDocument @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  @@index([documentId, lastSeen])
+}

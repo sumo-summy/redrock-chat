@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>练一场 · 需求沟通练习</title>
+    <link rel="stylesheet" href="style.css" />
+    <script src="script.js" defer></script>
+  </head>
+  <body>
+    <main class="app">
+      <aside class="sidebar">
+        <a class="brand" href="./index.html"><span class="brand-icon">练</span> 练一场</a>
+        <div class="intro">
+          <p class="eyebrow">你的第一场沟通练习</p>
+          <h1>先问清楚，<br />再开始开发。</h1>
+          <p class="description">扮演一名开发者，和客户聊聊他想做的产品。</p>
+        </div>
+        <section class="brief">
+          <p class="eyebrow">场景 01 / 软件项目</p>
+          <h2>一个“简单”的聊天工具</h2>
+          <p>客户希望下周上线，预算有限。你的目标是问清需求，确定第一版的范围。</p>
+          <div class="tags"><span>需求澄清</span><span>约 3 分钟</span></div>
+        </section>
+        <section class="tips">
+          <h2>可以从这些问题开始</h2>
+          <p>01 &nbsp; 谁会使用这个产品？</p>
+          <p>02 &nbsp; 最重要的功能是什么？</p>
+          <p>03 &nbsp; 预算和时间有多少？</p>
+        </section>
+        <p class="demo-note">前端练习版 · 固定规则回复<br />没有接入真实 AI，不产生调用费用。</p>
+      </aside>
+
+      <section class="room" aria-label="沟通练习房间">
+        <header class="room-header">
+          <div class="customer"><span class="avatar">陈</span><div><h2>陈先生 <span class="label">模拟客户</span></h2><p>正在为自己的小团队寻找解决方案</p></div></div>
+          <button id="reset-button" class="reset" type="button">重新开始</button>
+        </header>
+        <div class="session-note"><span class="dot"></span> 练习已开始 · 试着用提问了解客户</div>
+        <div id="messages" class="messages" role="log" aria-label="聊天记录" aria-live="polite"></div>
+        <footer class="composer">
+          <p class="suggestion-label">不知道怎么开口？试试</p>
+          <div class="suggestions">
+            <button type="button" data-question="这个工具主要给谁使用？">谁来使用？</button>
+            <button type="button" data-question="第一版最重要的功能是什么？">核心功能是什么？</button>
+            <button type="button" data-question="项目的预算是多少？">预算是多少？</button>
+          </div>
+          <form id="chat-form">
+            <label class="sr-only" for="message-input">给客户发送消息</label>
+            <input id="message-input" type="text" placeholder="向客户问一个问题…" maxlength="500" autocomplete="off" required />
+            <button class="send" type="submit">发送 <span aria-hidden="true">↑</span></button>
+          </form>
+          <p class="input-note">Enter 发送 · 刷新页面会清空聊天记录</p>
+        </footer>
+      </section>
+    </main>
+  </body>
+</html>

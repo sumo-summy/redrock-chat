@@ -1,0 +1,69 @@
+/* 页面颜色和字体：修改这里，就能改变整体风格。 */
+:root { font-family: "Segoe UI", "Microsoft YaHei", sans-serif; color: #21382e; background: #f4f5f0; }
+* { box-sizing: border-box; }
+body { margin: 0; }
+button, input { font: inherit; }
+button { cursor: pointer; }
+button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid #87b496; outline-offset: 3px; }
+.app { display: grid; grid-template-columns: 320px minmax(0, 1fr); max-width: 1280px; margin: 0 auto; min-height: 100dvh; }
+.sidebar { padding: 36px 30px; border-right: 1px solid #dfe4d9; display: flex; flex-direction: column; }
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 21px; color: inherit; text-decoration: none; }
+.brand-icon { display: grid; place-items: center; width: 35px; height: 35px; background: #254d3a; color: white; border-radius: 11px; font-size: 19px; }
+.intro { margin-top: 60px; }
+.eyebrow { color: #788276; font-size: 12px; letter-spacing: 1px; }
+h1 { font-size: 33px; font-weight: 600; line-height: 1.5; letter-spacing: -1px; margin: 15px 0; }
+.description, .brief p, .tips p { font-size: 14px; line-height: 1.9; color: #68756c; }
+.brief { margin-top: 24px; padding: 20px; background: #e9eddf; border-radius: 14px; }
+.brief .eyebrow { font-size: 11px; margin-top: 0; }
+.brief h2, .tips h2 { font-size: 15px; font-weight: 600; }
+.tags { display: flex; gap: 8px; margin-top: 18px; }
+.tags span { padding: 5px 8px; border: 1px solid #cdd6c4; border-radius: 5px; font-size: 11px; color: #5c705e; }
+.tips { margin-top: 25px; }
+.tips p { margin: 10px 0; font-size: 13px; }
+.demo-note { margin-top: auto; padding-top: 30px; color: #737d73; font-size: 11px; line-height: 1.9; }
+/* 右侧聊天区域：中间记录滚动，底部输入框保持可见。 */
+.room { display: flex; flex-direction: column; height: 100dvh; min-height: 560px; background: #fcfcf9; }
+.room-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 27px 36px; border-bottom: 1px solid #e7e9e1; }
+.customer { display: flex; gap: 13px; align-items: center; }
+.avatar { display: grid; place-items: center; flex-shrink: 0; height: 43px; width: 43px; background: #eee6d8; border-radius: 50%; color: #876c47; font-size: 16px; }
+.customer h2 { font-size: 16px; margin: 0 0 7px; }
+.label { margin-left: 7px; font-size: 10px; font-weight: 400; color: #73806d; padding: 3px 5px; background: #edf0e8; border-radius: 4px; }
+.customer p { font-size: 12px; color: #778276; margin: 0; }
+.reset { background: transparent; border: 1px solid #d9dfd3; padding: 9px 12px; border-radius: 7px; font-size: 12px; color: #5f6e60; white-space: nowrap; }
+.reset:hover, .suggestions button:hover { background: #eaf0e5; }
+.session-note { text-align: center; padding: 23px 12px 6px; font-size: 11px; color: #81907f; }
+.dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: #779b70; margin-right: 6px; }
+.messages { flex: 1; overflow-y: auto; padding: 28px 36px; min-height: 0; }
+.message { display: flex; flex-direction: column; align-items: flex-start; margin-bottom: 23px; }
+.message.user { align-items: flex-end; }
+.message-name { font-size: 11px; color: #849080; margin-bottom: 8px; }
+.bubble { max-width: 82%; padding: 15px 19px; background: #eef0e9; border-radius: 3px 15px 15px; font-size: 14px; line-height: 1.9; white-space: pre-wrap; overflow-wrap: anywhere; }
+.user .bubble { background: #315d45; color: #fff; border-radius: 15px 3px 15px 15px; }
+.composer { padding: 18px 36px 22px; border-top: 1px solid #e7e9e1; }
+.suggestion-label { margin: 0 0 11px; font-size: 11px; color: #7f8a7c; }
+.suggestions { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 15px; }
+.suggestions button { background: #f9faf5; border: 1px solid #dfe5d7; border-radius: 20px; padding: 7px 12px; font-size: 12px; color: #62745f; }
+form { display: flex; gap: 10px; padding: 8px; border: 1px solid #d8dfd1; border-radius: 11px; background: white; }
+input { min-width: 0; flex: 1; border: none; background: transparent; padding: 9px; font-size: 14px; color: #21382e; }
+input::placeholder { color: #9ba397; }
+.send { border: none; background: #315d45; color: white; border-radius: 7px; padding: 10px 17px; font-size: 13px; }
+.send:hover { background: #244632; }
+.send span { margin-left: 8px; }
+.input-note { text-align: center; color: #8b9486; font-size: 10px; margin: 12px 0 0; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+@media (max-width: 760px) {
+  .app { grid-template-columns: 1fr; }
+  .sidebar { padding: 20px; border-right: none; border-bottom: 1px solid #dfe4d9; }
+  .brand { font-size: 18px; }
+  .intro { margin-top: 20px; }
+  h1 { font-size: 26px; margin: 8px 0; }
+  h1 br { display: none; }
+  .intro .eyebrow, .tips, .brief, .demo-note { display: none; }
+  .description { margin: 6px 0 0; }
+  .room { height: 80dvh; min-height: 580px; }
+  .room-header { padding: 20px 16px; }
+  .customer p { max-width: 190px; line-height: 1.6; }
+  .messages { padding: 23px 16px; }
+  .composer { padding: 16px; }
+  .bubble { max-width: 92%; }
+}
