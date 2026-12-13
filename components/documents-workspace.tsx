@@ -25,7 +25,7 @@ export default function DocumentsWorkspace({ user, initialId, initialGroup }: { 
     const debounce = setTimeout(() => void tick(), 200);
     return () => { stopped = true; clearTimeout(debounce); clearTimeout(timer); };
   }, [query, group]);
-  function open(id: string) { setSelected(id); history.replaceState(null, "", `/?document=${encodeURIComponent(id)}`); }
+  function open(id: string) { setSelected(id); history.replaceState(null, "", `/workspace?document=${encodeURIComponent(id)}`); }
   async function create(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); const form = new FormData(event.currentTarget); setBusy(true); setNotice("");
     try {
@@ -41,7 +41,7 @@ export default function DocumentsWorkspace({ user, initialId, initialGroup }: { 
       <small className="document-sort">按最近编辑排序</small><div className="document-list">{documents.map(doc => <button className={selected === doc.id ? "selected" : ""} key={doc.id} onClick={() => open(doc.id)}><strong>{highlight(doc.title)}</strong><span>{doc.groupName} · {doc.online || 0} 人在线</span>{doc.snippet && <p>{highlight(doc.snippet)}</p>}<time>{new Date(doc.updatedAt).toLocaleString("zh-CN")}</time></button>)}
       {loaded && !documents.length && <p className="muted">{groups.length ? "没有找到文档。新建一篇，与群成员一起编辑。" : "先在聊天中创建或加入群组，再创建协作文档。"}</p>}</div>
     </aside><section className="document-main">{notice && <div className="global-notice" role="alert">{notice}<button onClick={() => setNotice("")}>关闭</button></div>}
-      {selected ? <DocumentDetail key={selected} id={selected} user={user} onBack={() => { setSelected(""); history.replaceState(null, "", "/"); }} onChanged={() => void refresh().catch(e => setNotice(e.message))}/> : <div className="document-welcome"><span aria-hidden="true">▤</span><h2>让讨论成为共同的文档</h2><p>从群聊开始，记录想法、一起修改、留下评论。<br/>每一次修改，都留有回来的路。</p><button className="primary" disabled={!groups.length} onClick={() => setCreating(true)}>新建协作文档</button></div>}
+      {selected ? <DocumentDetail key={selected} id={selected} user={user} onBack={() => { setSelected(""); history.replaceState(null, "", "/workspace"); }} onChanged={() => void refresh().catch(e => setNotice(e.message))}/> : <div className="document-welcome"><span aria-hidden="true">▤</span><h2>让讨论成为共同的文档</h2><p>从群聊开始，记录想法、一起修改、留下评论。<br/>每一次修改，都留有回来的路。</p><button className="primary" disabled={!groups.length} onClick={() => setCreating(true)}>新建协作文档</button></div>}
     </section>{creating && <div className="modal-backdrop"><form className="modal form-stack" onSubmit={create}><h2>新建协作文档</h2>{notice&&<p className="error" role="alert">{notice}</p>}<label>文档标题<input name="title" aria-label="文档标题" autoFocus required maxLength={100}/></label><label>所属群组<select name="group" aria-label="文档所属群组" required defaultValue={group || groups[0]?.id}>{groups.map(g => <option key={g.id} value={g.id}>{g.name}</option>)}</select></label><p className="muted">群成员可编辑，群主和管理员可管理文档。创建后自动发送群聊卡片。</p><button className="primary" disabled={busy || !groups.length}>创建文档</button><button className="secondary" type="button" disabled={busy} onClick={() => setCreating(false)}>取消</button></form></div>}
   </section>;
 }

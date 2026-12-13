@@ -26,6 +26,41 @@ model User {
   blocks        Block[]      @relation("Blocker")
   blockedBy     Block[]      @relation("Blocked")
   uploads       Attachment[]
+  aiChats       AiChat[]
+}
+
+enum AiTurnStatus {
+  GENERATING
+  COMPLETE
+  STOPPED
+  FAILED
+}
+
+model AiChat {
+  id                  String   @id
+  userId              String
+  user                User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title               String
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+  generationId        String?
+  generationExpiresAt DateTime?
+  turns               AiTurn[]
+
+  @@index([userId, updatedAt])
+}
+
+model AiTurn {
+  id        String       @id @default(cuid())
+  chatId    String
+  chat      AiChat       @relation(fields: [chatId], references: [id], onDelete: Cascade)
+  question  String
+  answer    String       @default("")
+  status    AiTurnStatus @default(GENERATING)
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+
+  @@index([chatId, createdAt, id])
 }
 
 model Session {

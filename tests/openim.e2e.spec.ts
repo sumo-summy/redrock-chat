@@ -16,7 +16,7 @@ test("OpenIM SDK 双客户端收发（禁用 SSE 与周期消息轮询）", asyn
         window.setTimeout = ((handler: TimerHandler, delay?: number, ...args: unknown[]) =>
           original(handler, delay === 2000 || delay === 3000 || delay === 15000 ? 600_000 : delay, ...args)) as typeof window.setTimeout;
       });
-      await page.goto("/");
+      await page.goto("/workspace");
       await page.getByRole("button", { name: "OpenIM", exact: true }).click();
       await expect(page.getByText("OpenIM 已连接", { exact: true })).toBeVisible({ timeout: 30_000 });
       await page.getByRole("button", { name: "聊天", exact: true }).click();

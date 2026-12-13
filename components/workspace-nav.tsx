@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { Archive, ArrowsLeftRight, ChatCircle, FileText, Gear, Notebook, SignOut, Star, Users, UsersThree } from "@phosphor-icons/react";
 import Avatar from "./avatar";
 
@@ -31,7 +32,8 @@ export default function WorkspaceNav({ mode, active, user, pendingContacts = 0, 
     : mode === "mvp" ? ["chat", "contacts", "documents", "settings"] : ["chat", "contacts", "documents", "favorites", "openim", "settings"];
 
   return <nav className="rail workspace-nav" aria-label="主导航">
-    <div className="rail-logo"><Notebook size={25} weight="regular" aria-hidden="true"/><span>{mode === "mvp" ? "红岩聊天" : "一起协作"}</span></div>
+    <div className="rail-logo"><Notebook size={25} weight="regular" aria-hidden="true"/><span>RedrockChat</span></div>
+    <Link href="/" className="workspace-ai-entry" aria-label="返回 AI 对话"><ChatCircle size={21} aria-hidden="true"/><small>AI 对话</small></Link>
     {items.map(key => {
       const { label: originalLabel, icon: Icon } = destinations[key];
       const label = mode === "mvp" ? mvpLabels[key] ?? originalLabel : originalLabel;

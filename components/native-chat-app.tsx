@@ -33,8 +33,8 @@ function NativeWorkspace({ user }: { user: User }) {
   const [documentGroup, setDocumentGroup] = useState("");
   const [workspaceRestored, setWorkspaceRestored] = useState(false);
   useEffect(() => { const id = new URLSearchParams(location.search).get("document"); if (id) { setDocumentId(id); setTab("documents"); } else { const saved = localStorage.getItem(`workspace-tab:${user.id}`); if (saved && ["documents", "chat", "contacts", "groups", "archive", "settings"].includes(saved)) setTab(saved); } setWorkspaceRestored(true); }, [user.id]);
-  useEffect(() => { if (workspaceRestored) { localStorage.setItem(`workspace-tab:${user.id}`, tab); if (tab !== "documents") history.replaceState(null, "", "/"); } }, [tab, user.id, workspaceRestored]);
-  function openDocument(id: string, commentId?: string) { setDocumentId(id); setDocumentGroup(""); setTab("documents"); history.replaceState(null, "", `/?document=${encodeURIComponent(id)}${commentId ? `&comment=${encodeURIComponent(commentId)}` : ""}`); }
+  useEffect(() => { if (workspaceRestored) { localStorage.setItem(`workspace-tab:${user.id}`, tab); if (tab !== "documents") history.replaceState(null, "", "/workspace"); } }, [tab, user.id, workspaceRestored]);
+  function openDocument(id: string, commentId?: string) { setDocumentId(id); setDocumentGroup(""); setTab("documents"); history.replaceState(null, "", `/workspace?document=${encodeURIComponent(id)}${commentId ? `&comment=${encodeURIComponent(commentId)}` : ""}`); }
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
   const busyRef = useRef(false);

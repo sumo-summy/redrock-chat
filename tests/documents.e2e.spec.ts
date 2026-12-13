@@ -77,7 +77,7 @@ test("默认文档工作区可新建、编辑、预览、评论，移动端只�
   await createConversation(owner, [peer]);
   const page = await owner.context.newPage(); await page.setViewportSize({ width: 1600, height: 1000 });
   try {
-    await page.goto(baseURL); await expect(page.getByRole("heading", { name: "协作文档", exact: true })).toBeVisible();
+    await page.goto(new URL("/workspace", baseURL).href); await expect(page.getByRole("heading", { name: "协作文档", exact: true })).toBeVisible();
     await page.getByRole("button", { name: "新建文档", exact: true }).click(); await page.getByLabel("文档标题", { exact: true }).fill("产品共创记录");
     await page.getByRole("button", { name: "创建文档", exact: true }).click();
     const editor = page.getByRole("textbox", { name: "Markdown 源码" }); await expect(editor).toBeVisible();
@@ -100,7 +100,7 @@ test("原生 OpenIM 群权限、文档卡片与协同编辑联动", async ({ bro
   const owner = await createUser(browser, "native-doc-owner"), peer = await createUser(browser, "native-doc-peer");
   const a = await owner.context.newPage(), b = await peer.context.newPage();
   try {
-    for (const page of [a, b]) { await page.goto(baseURL); await expect(page.getByText("OpenIM 已连接", { exact: true })).toBeVisible({ timeout: 30000 }); }
+    for (const page of [a, b]) { await page.goto(new URL("/workspace", baseURL).href); await expect(page.getByText("OpenIM 已连接", { exact: true })).toBeVisible({ timeout: 30000 }); }
     await a.getByRole("button", { name: "联系人", exact: true }).click();
     await a.getByLabel("搜索用户").fill(peer.name); await a.getByRole("button", { name: "搜索", exact: true }).click();
     await a.getByRole("button", { name: "添加好友", exact: true }).click();

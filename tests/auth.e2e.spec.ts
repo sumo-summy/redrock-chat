@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { baseURL } from "./support";
 
 async function signUp(page: Page, name: string, email: string) {
-  await page.goto(baseURL);
+  await page.goto(new URL("/workspace", baseURL).href);
   await page.getByRole("button", { name: "还没有账号？创建一个" }).click();
   await page.getByLabel("昵称").fill(name);
   await page.getByLabel("邮箱").fill(email);
@@ -12,7 +12,7 @@ async function signUp(page: Page, name: string, email: string) {
 }
 
 test("未登录用户看到认证页面并可切换注册模式", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/workspace");
   await expect(page.getByRole("heading", { name: "很高兴再见到你" })).toBeVisible();
   await expect(page.getByLabel("邮箱")).toBeVisible();
   await page.getByRole("button", { name: "还没有账号？创建一个" }).click();

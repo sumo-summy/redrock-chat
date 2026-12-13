@@ -23,7 +23,7 @@ test("历史消息在实时刷新后保留，免打扰抑制桌面通知", async
       localStorage.setItem("chat-notifications", "on");
     });
     const page = await alice.context.newPage();
-    await page.goto("/");
+    await page.goto("/workspace");
     await page.getByRole("button", { name: "聊天", exact: true }).click();
     await page.locator("button.conversation").filter({ hasText: bob.name }).click();
     await expect(page.getByRole("log").getByRole("article")).toHaveCount(50);
@@ -70,7 +70,7 @@ test("搜索切换丢弃旧响应，SSE 断开仍能同步消息", async ({ brow
       try { await route.fulfill({ response }); } catch { /* The obsolete request was aborted. */ }
       finally { finish(); }
     });
-    await page.goto("/");
+    await page.goto("/workspace");
     await page.getByRole("button", { name: "聊天", exact: true }).click();
     await page.locator("button.conversation").filter({ hasText: bob.name }).click();
     await page.getByRole("button", { name: "会话菜单" }).click();

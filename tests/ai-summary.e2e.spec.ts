@@ -11,7 +11,7 @@ test("会话摘要显示范围、降级及模型待办来源", async ({ browser 
     expect(sent.ok()).toBe(true);
     const message = await sent.json();
     const page = await owner.context.newPage();
-    await page.goto("/");
+    await page.goto("/workspace");
     await page.getByRole("button", { name: "聊天", exact: true }).click();
     await page.locator("button.conversation").filter({ hasText: "回归测试群" }).click();
     await page.getByRole("button", { name: "会话菜单", exact: true }).click();

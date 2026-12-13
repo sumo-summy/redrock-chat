@@ -11,7 +11,7 @@ test("修改资料后设置和登录账号展示立即更新，头像表单保�
       if (route.request().method() === "GET") await profileGate;
       await route.continue();
     });
-    await page.goto("/");
+    await page.goto("/workspace");
     await page.getByRole("button", { name: "设置", exact: true }).click();
     await expect(page.getByLabel("昵称", { exact: true })).toBeDisabled();
     resumeProfile();

@@ -39,7 +39,7 @@ test("黑白灰界面覆盖登录、文档、聊天、设置与移动导航", as
   test.skip(process.env.OPENIM_NATIVE_TEST === "1", "使用隔离的本地协作数据");
   test.setTimeout(90000);
   const anonymous = await browser.newPage({ viewport: { width: 1600, height: 1000 } });
-  await anonymous.goto(baseURL);
+  await anonymous.goto(new URL("/workspace", baseURL).href);
   await expect(anonymous.getByRole("heading", { name: "很高兴再见到你" })).toBeVisible();
   await expectMonochrome(anonymous);
   await anonymous.screenshot({ path: testInfo.outputPath("login-desktop.png"), fullPage: true });
@@ -119,7 +119,7 @@ test("原生模式导航顺序和灰度布局在桌面与手机一致", async ({
   const page = await user.context.newPage();
   try {
     await page.setViewportSize({ width: 1600, height: 1000 });
-    await page.goto("/");
+    await page.goto("/workspace");
     const navigation = page.getByRole("navigation", { name: "主导航" });
     await expect(navigation.locator(":scope > button")).toHaveText(["聊天", "联系人", "群组", "协作文档", "旧记录", "设置"]);
     await navigation.getByRole("button", { name: "群组", exact: true }).click();

@@ -10,7 +10,7 @@ test("原生好友、私聊、群聊与全新浏览器历史同步", async ({ br
   try {
     for (const user of [a,b]) {
       const page = await user.context.newPage(); pages.push(page);
-      await page.goto("/");
+      await page.goto("/workspace");
       await expect(page.getByText("OpenIM 已连接",{exact:true})).toBeVisible({timeout:30000});
     }
     await pages[0].getByRole('button',{name:'联系人',exact:true}).click();
@@ -77,7 +77,7 @@ test("原生好友、私聊、群聊与全新浏览器历史同步", async ({ br
     await pages[1].close();
     const fresh = await browser.newContext({storageState:storage});
     try {
-      const page = await fresh.newPage(); await page.goto('http://127.0.0.1:'+(process.env.E2E_PORT||3100));
+      const page = await fresh.newPage(); await page.goto('http://127.0.0.1:'+(process.env.E2E_PORT||3100)+'/workspace');
       await expect(page.getByText('OpenIM 已连接',{exact:true})).toBeVisible({timeout:30000});
       await page.locator('.conversation').filter({hasText:groupName}).click();
       await expect(page.getByRole('log').getByText(groupText,{exact:true})).toBeVisible();

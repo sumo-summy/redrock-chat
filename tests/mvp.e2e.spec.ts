@@ -10,7 +10,7 @@ test("红岩 MVP 从通讯录聊天并在群内分享文档", async ({ browser }
     const a = await alice.context.newPage();
     const b = await bob.context.newPage();
     for (const page of [a, b]) await page.setViewportSize({ width: 1440, height: 900 });
-    await Promise.all([a.goto("/"), b.goto("/")]);
+    await Promise.all([a.goto("/workspace"), b.goto("/workspace")]);
     const nav = a.getByRole("navigation", { name: "主导航" });
     await expect(nav.locator(":scope > button")).toHaveText(["聊天", "通讯录", "文档", "我的"]);
     await expect(nav.getByRole("button", { name: "聊天", exact: true })).toHaveAttribute("aria-current", "page");

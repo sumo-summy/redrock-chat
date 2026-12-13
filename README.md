@@ -1,4 +1,6 @@
-# 红岩聊天
+# RedrockChat
+
+登录后从 `/` 使用 AI 对话，团队聊天与文档位于 `/workspace`。有迁移记录的数据库使用 `npm run db:migrate`，原先用 `db:push` 建立的本地库按 [AI 首页文档](docs/ai-home-mvp.md) 同步。将 `.env.example` 中的 `AI_CHAT_API_URL`、`AI_CHAT_API_KEY`、`AI_CHAT_MODEL` 填入本机 `.env`，地址应支持 OpenAI 兼容的 Chat Completions 流式接口。也可以沿用已填齐的 `AI_API_URL`、`AI_API_KEY`、`AI_MODEL`。
 
 一个用 Next.js、React 和 TypeScript 做的网页聊天项目。可以加好友、私聊、建群，也可以把文档发到群里。群成员点开卡片就能看正文和下载 Markdown。
 
@@ -13,7 +15,7 @@ npm run build:mvp
 npm run demo
 ```
 
-打开 [127.0.0.1:3200](http://127.0.0.1:3200)。用普通窗口和无痕窗口各注册一个测试账号，在「通讯录」加好友，再试着发条消息。建群后点「群文档」写一份文档，另一个账号就能在群里看到卡片。群外账号打开同一个链接会被拒绝。
+打开 [127.0.0.1:3200](http://127.0.0.1:3200)，登录后从侧栏进入「团队工作区」。用普通窗口和无痕窗口各注册一个测试账号，在「通讯录」加好友，再试着发条消息。建群后点「群文档」写一份文档，另一个账号就能在群里看到卡片。群外账号打开同一个链接会被拒绝。
 
 演示用内存数据库，停掉进程后账号、消息和文档会清空。附件单独放在 `data/demo-uploads/`。日常开发要保留数据时，用 `npm run setup` 准备配置；新库先运行 `npm run db:create`，另开终端运行 `npm run db:init` 和 `npm run dev`。已有库下次用 `npm run db:local` 和 `npm run dev`。
 
