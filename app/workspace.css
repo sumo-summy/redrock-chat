@@ -184,6 +184,7 @@ input[type="file"]::file-selector-button { border: 1px solid var(--line); border
   .workspace .workspace-nav .rail-bottom button { justify-content: center; padding: 8px; }
   .native-chat .conversation-list { width: 280px; }
 }
+.workspace .settings-mobile-signout { display: none; }
 @media (max-width: 760px) {
   .workspace { grid-template-columns: 1fr; padding-bottom: calc(68px + env(safe-area-inset-bottom)); }
   .workspace .workspace-nav {
@@ -192,7 +193,8 @@ input[type="file"]::file-selector-button { border: 1px solid var(--line); border
     padding: 6px 5px calc(6px + env(safe-area-inset-bottom)); border-right: 0; border-top: 1px solid var(--line); background: var(--paper); box-shadow: none; z-index: 25;
   }
   .workspace .workspace-nav .rail-logo, .workspace .workspace-nav .rail-bottom .avatar, .workspace .workspace-nav .rail-bottom strong { display: none; }
-  .workspace .workspace-nav .rail-bottom { display: contents; }
+  .workspace .workspace-nav .rail-bottom { display: none; }
+  .workspace .settings-mobile-signout { display: block; }
   .workspace .workspace-nav > button, .workspace .workspace-nav .rail-bottom button, .workspace .workspace-nav > .workspace-ai-entry {
     display: flex; flex: 1; min-width: 0; width: auto; min-height: 52px; height: 52px;
     flex-direction: column; justify-content: center; gap: 5px; margin: 0; padding: 6px 2px;

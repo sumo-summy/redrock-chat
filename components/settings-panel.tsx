@@ -6,7 +6,7 @@ import Avatar from "./avatar";
 
 type Profile = { name: string; bio: string; email: string; image?: string | null };
 
-export default function SettingsPanel() {
+export default function SettingsPanel({ onSignOut }: { onSignOut?: () => void } = {}) {
   const { refetch: refreshSession } = authClient.useSession();
   const [profile, setProfile] = useState<Profile>({ name: "", bio: "", email: "", image: null });
   const [profileLoaded, setProfileLoaded] = useState(false);
@@ -59,6 +59,7 @@ export default function SettingsPanel() {
   return <section className="panel-page">
     <p className="eyebrow">ACCOUNT</p><h1>个人设置</h1><p className="muted">管理资料、密码、通知和登录设备。</p>
     {notice && <p role="status" className="notice-box">{notice}</p>}
+    {onSignOut && <section className="card settings-mobile-signout"><button type="button" className="secondary" onClick={onSignOut}>退出登录</button></section>}
     <div className="settings-grid">
       <form className="card form-stack" onSubmit={save} aria-busy={!profileLoaded}>
         <h2>个人资料</h2><div className="avatar-editor"><Avatar name={profile.name || "用户"} image={profile.image}/><label className="secondary upload-button">更换头像<input type="file" accept="image/jpeg,image/png,image/gif,image/webp" disabled={busy || !profileLoaded} onChange={event=>changeAvatar(event.target.files?.[0])}/></label></div>

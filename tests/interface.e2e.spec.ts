@@ -25,8 +25,9 @@ async function expectMonochrome(page: Page) {
 async function expectMobileNavigation(page: Page) {
   const navigation = page.getByRole("navigation", { name: "主导航" });
   await expect(navigation).toBeVisible();
-  for (const button of await navigation.getByRole("button").all()) {
-    const box = await button.boundingBox();
+  const items = [...await navigation.getByRole("button").all(), ...await navigation.getByRole("link").all()];
+  for (const item of items) {
+    const box = await item.boundingBox();
     expect(box).not.toBeNull();
     expect(box!.width).toBeGreaterThanOrEqual(40);
     expect(box!.x).toBeGreaterThanOrEqual(0);
@@ -110,6 +111,12 @@ test("黑白灰界面覆盖登录、文档、聊天、设置与移动导航", as
       await expectMonochrome(page);
     }
     await page.screenshot({ path: testInfo.outputPath("chat-mobile.png"), fullPage: true });
+    const navigation = page.getByRole("navigation", { name: "主导航" });
+    await expect(navigation.getByRole("button", { name: "退出登录" })).toHaveCount(0);
+    await navigation.getByRole("button", { name: "设置", exact: true }).click();
+    await expect(page.getByRole("button", { name: "退出登录", exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "退出登录", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "很高兴再见到你" })).toBeVisible();
   } finally { await owner.context.close(); await peer.context.close(); }
 });
 

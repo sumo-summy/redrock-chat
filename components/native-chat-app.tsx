@@ -190,13 +190,14 @@ function NativeWorkspace({ user }: { user: User }) {
   }
   const group = groups.find(item => item.groupID === current?.groupID);
   const myRole = members.find(item => item.userID === user.id)?.roleLevel || 20;
+  const signOut = () => void run(async () => { await sdk?.logout(); await authClient.signOut(); location.reload(); });
   return <main className="workspace native-workspace">
-    <WorkspaceNav mode="native" active={tab} user={user} pendingContacts={applications.length} onChange={key => { setTab(key); refresh(); }} onSignOut={() => void run(async () => { await sdk?.logout(); await authClient.signOut(); location.reload(); })}/>
+    <WorkspaceNav mode="native" active={tab} user={user} pendingContacts={applications.length} onChange={key => { setTab(key); refresh(); }} onSignOut={signOut}/>
     <section className="native-main">
       <div className="native-status" role="status"><span>{status}</span>{!ready&&<button className="secondary" onClick={()=>location.reload()}>重新连接</button>}</div>
       {notice&&<div className="global-notice" role="alert">{notice}<button onClick={()=>setNotice("")}>关闭</button></div>}
       {tab==='documents'&&<DocumentsWorkspace user={user} initialId={documentId} initialGroup={documentGroup}/>}
-      {tab==='settings'&&<SettingsPanel/>}
+      {tab==='settings'&&<SettingsPanel onSignOut={signOut}/>}
       {tab==='archive'&&<LegacyArchive/>}
       {tab==='contacts'&&<section className="panel-page"><h1>联系人</h1><form className="inline-form" onSubmit={search}><input aria-label="搜索用户" placeholder="搜索名字或完整邮箱" value={query} onChange={e=>setQuery(e.target.value)}/><button disabled={!ready||busy}>搜索</button></form>
         {people.map(person=><article className="native-person card" key={person.id}><Avatar name={person.name} image={person.image}/><strong>{person.name}</strong><button className="secondary" disabled={!ready||busy||friends.some(f=>f.userID===person.id)} onClick={()=>void run(()=>sdk!.addFriend({toUserID:person.id,reqMsg:"希望添加你为好友"}))}>添加好友</button></article>)}
