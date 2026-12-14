@@ -4,7 +4,7 @@
 
 ## 分层
 
-`app/page.tsx` 是服务端页面入口，只挂载交互式 `ChatApp`。`components/` 负责浏览器状态与界面；`app/api/` 是后端入口；`lib/` 放认证、数据库、HTTP 保护、验证和 AI 适配；`prisma/` 定义数据模型与迁移。
+`app/page.tsx` 是服务端页面入口，渲染个人 AI 对话与群知识库问答入口，`app/workspace/page.tsx` 负责团队工作区。`components/` 负责浏览器状态与界面；`app/api/` 是后端入口；`lib/` 放认证、数据库、HTTP 保护、验证和 AI 适配；`prisma/` 定义数据模型与迁移。
 
 浏览器不能直接访问 Prisma 或读取服务端环境变量。所有业务写操作先经过 Better Auth 会话验证，再由资源分支检查会话成员和角色权限。
 

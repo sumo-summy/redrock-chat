@@ -1,23 +1,19 @@
-import { cpSync, existsSync, mkdirSync } from "node:fs";
-import { createConnection } from "node:net";
+import { existsSync, mkdirSync, renameSync } from "node:fs";
+import { acquireLock } from "./db-lock.mjs";
+import { copyTree } from "./files.mjs";
 import { resolve } from "node:path";
 import "dotenv/config";
 
 const source = resolve("data/postgres-dev");
-if (!existsSync(source)) throw new Error("没有找到 data/postgres-dev，请先初始化本地数据库。");
-
-const running = await new Promise(resolveStatus => {
-  const socket = createConnection({ host: "127.0.0.1", port: 5433 });
-  socket.once("connect", () => { socket.destroy(); resolveStatus(true); });
-  socket.once("error", () => resolveStatus(false));
-  socket.setTimeout(800, () => { socket.destroy(); resolveStatus(false); });
-});
-
-if (running) throw new Error("为避免复制不一致，请先停止 npm run db:local，再执行备份。");
+if (!existsSync(resolve(source, "PG_VERSION"))) throw new Error("未找到完整的本地数据库目录。");
+await acquireLock(resolve("data/postgres-dev.lock"));
 const stamp = new Date().toISOString().replaceAll(":", "-").replaceAll(".", "-");
 const destination = resolve("backups", `chat-${stamp}`);
-mkdirSync(destination, { recursive: true });
-cpSync(source, resolve(destination, "database"), { recursive: true, errorOnExist: true });
+const staging = destination + ".partial";
+mkdirSync(resolve("backups"), { recursive: true });
+mkdirSync(staging);
+copyTree(source, resolve(staging, "database"), true);
 const uploads = resolve(process.env.CHAT_UPLOAD_DIR || "data/uploads");
-if (existsSync(uploads)) cpSync(uploads, resolve(destination, "uploads"), { recursive: true, errorOnExist: true });
+if (existsSync(uploads)) copyTree(uploads, resolve(staging, "uploads"), true);
+renameSync(staging, destination);
 console.log(`本地 PGlite 数据库与附件已备份到 ${destination}。备份前请同时停止 Web 服务，保证二者一致。`);

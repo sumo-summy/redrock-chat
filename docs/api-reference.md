@@ -1,5 +1,23 @@
 # 业务接口说明
 
+## 群文档知识库
+
+GET /api/ai/knowledge 列出当前账号的群，POST /api/ai/knowledge 检索指定群文档并返回答案和原文。详见[请求参数、权限与降级](knowledge.md)。
+
+## 个人 AI 对话
+
+以下接口都要求有效登录。写请求还会校验来源和频率。会话归属由当前用户决定，其他账号的会话返回 404。
+
+| 请求 | 行为 |
+| --- | --- |
+| `GET /api/ai/chats?before=<会话ID>` | 返回最近 50 个会话。首次省略 before，下一页传入末尾会话 ID。 |
+| `GET /api/ai/chats?id=<会话ID>&before=<问答ID>` | 返回 chat、turns、hasOlder。每批最多 50 轮，按时间升序。加载早期记录时传入首轮 ID。 |
+| `POST /api/ai/chats` | 传入 action、chatId。send 需要 question，retry 重试最后一轮未完成的回复。返回 SSE 事件 start、delta、finish。 |
+| `PATCH /api/ai/chats` | 传入 id 和 title，标题去除首尾空格后为 1 至 80 个字符。 |
+| `DELETE /api/ai/chats?id=<会话ID>` | 永久删除会话与所有问答。仍在生成时返回 409。 |
+
+## 团队聊天
+
 业务接口位于 `/api/chat/*`，一般返回 JSON；`/events` 返回 SSE，文件接口返回二进制。业务 JSON 与附件下载不缓存。认证接口位于 `/api/auth/*`，业务接口要求有效 Better Auth cookie。写请求检查 `Origin` 和用户级内存限流；JSON 请求流上限为 16,000 字节，文件上传使用单独的大小限制。
 | 方法与路径 | 功能 | 关键权限 |
 | --- | --- | --- |

@@ -25,7 +25,7 @@ async function expectMonochrome(page: Page) {
 async function expectMobileNavigation(page: Page) {
   const navigation = page.getByRole("navigation", { name: "主导航" });
   await expect(navigation).toBeVisible();
-  for (const button of await navigation.getByRole("button").all()) {
+  for (const button of await navigation.locator("button, a").all()) {
     const box = await button.boundingBox();
     expect(box).not.toBeNull();
     expect(box!.width).toBeGreaterThanOrEqual(40);

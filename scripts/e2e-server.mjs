@@ -1,7 +1,8 @@
 // Isolated demo/test server. The demo always gets an in-memory database.
 import { PGlite } from "@electric-sql/pglite";
 import { PGLiteSocketServer } from "@electric-sql/pglite-socket";
-import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { copyTree } from "./files.mjs";
 import { spawn } from "node:child_process";
 import { join, resolve } from "node:path";
 import { randomBytes } from "node:crypto";
@@ -11,7 +12,23 @@ import nextEnv from "@next/env";
 const demo = process.argv.includes("--demo");
 const mvp = demo || process.env.E2E_MVP === "1";
 const liveOpenIM = !mvp && process.env.OPENIM_LIVE_TEST === "1";
-if (liveOpenIM) nextEnv.loadEnvConfig(process.cwd());
+const demoAI = demo && process.env.DEMO_AI === "1";
+const localAI = !demo && process.env.AI_LOCAL_TEST === "1";
+if (liveOpenIM || demoAI || localAI) nextEnv.loadEnvConfig(process.cwd());
+const mockPort = Number(process.env.AI_HOME_TEST_MODEL_PORT || 18371);
+function chatConfig() {
+  if (!demo && !localAI) return {
+    AI_CHAT_API_URL: `http://127.0.0.1:${mockPort}/v1/chat/completions`,
+    AI_CHAT_API_KEY: "local-test", AI_CHAT_MODEL: "local-test",
+  };
+  const source = localAI || demoAI ? process.env : {};
+  const dedicated = [source.AI_CHAT_API_URL, source.AI_CHAT_API_KEY, source.AI_CHAT_MODEL];
+  const [url, key, model] = dedicated.some(Boolean) ? dedicated : [source.AI_API_URL, source.AI_API_KEY, source.AI_MODEL];
+  if (localAI && (!url || !key || !model || !["127.0.0.1", "localhost", "[::1]"].includes(new URL(url).hostname))) {
+    throw new Error("实际模型测试只接受配置完整的本机模型。");
+  }
+  return { AI_CHAT_API_URL: url || "", AI_CHAT_API_KEY: key || "", AI_CHAT_MODEL: model || "" };
+}
 
 const root = process.cwd();
 const dist = mvp ? ".next-mvp" : ".next";
@@ -27,6 +44,7 @@ const env = {
   BETTER_AUTH_SECRET: randomBytes(48).toString("hex"),
   CHAT_UPLOAD_DIR: resolve("data", demo ? "demo-uploads" : "e2e-uploads", `${Date.now()}-${process.pid}`),
   AI_API_URL: "", AI_API_KEY: "", AI_MODEL: "",
+  ...chatConfig(),
   SENTRY_DSN: "", NEXT_PUBLIC_SENTRY_DSN: "",
   CHAT_TRANSPORT: !mvp && process.env.OPENIM_NATIVE_TEST === "1" ? "openim" : "legacy",
   CHAT_WORKSPACE: mvp ? "mvp" : "extended",
@@ -60,17 +78,8 @@ if (!mvp && process.env.E2E_DATABASE_URL) {
   env.DATABASE_URL = `postgresql://postgres:postgres@127.0.0.1:${dbPort}/postgres`;
 }
 
-function copyStatic(source, target) {
-  mkdirSync(target, { recursive: true });
-  for (const entry of readdirSync(source, { withFileTypes: true })) {
-    const from = join(source, entry.name);
-    const to = join(target, entry.name);
-    if (entry.isDirectory()) copyStatic(from, to);
-    else if (entry.isFile()) writeFileSync(to, readFileSync(from));
-  }
-}
-copyStatic(join(dist, "static"), join(standalone, dist, "static"));
-if (!mvp && existsSync("public")) cpSync("public", join(standalone, "public"), { recursive: true });
+copyTree(join(dist, "static"), join(standalone, dist, "static"));
+if (!mvp && existsSync("public")) copyTree("public", join(standalone, "public"));
 Object.assign(process.env, env);
 const documentService = mvp ? undefined : spawn(process.execPath, ["--import", "tsx", "scripts/document-server.ts"], { env, stdio: ["pipe", "inherit", "inherit"], windowsHide: true });
 if (!demo && process.env.E2E_RUN_ID) writeFileSync(join(dist, `e2e-${process.env.E2E_RUN_ID}.json`), JSON.stringify({ pid: process.pid, documentPid: documentService?.pid }));

@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import AiChatPage from "@/components/ai/ai-chat";
+import { configuredProvider } from "@/lib/ai-provider";
 import "./ai.css";
 
 export const dynamic = "force-dynamic";
@@ -13,5 +14,5 @@ export default async function Home({ searchParams }: {
     if (typeof comment === "string") query.set("comment", comment);
     redirect(`/workspace?${query}`);
   }
-  return <AiChatPage initialId={typeof chat === "string" ? chat : undefined} />;
+  return <AiChatPage configured={Boolean(configuredProvider())} initialId={typeof chat === "string" ? chat : undefined} />;
 }

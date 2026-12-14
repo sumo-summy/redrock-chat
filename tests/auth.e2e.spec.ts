@@ -24,8 +24,8 @@ test("两个账号可以添加好友并完成私聊", async ({ browser }) => {
   const suffix = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
   const alice = { name: `小林${suffix.slice(-4)}`, email: `alice-${suffix}@example.test` };
   const bob = { name: `小周${suffix.slice(-4)}`, email: `bob-${suffix}@example.test` };
-  const aliceContext = await browser.newContext();
-  const bobContext = await browser.newContext();
+  const aliceContext = await browser.newContext({ extraHTTPHeaders: { "X-Forwarded-For": "192.0.2.203" } });
+  const bobContext = await browser.newContext({ extraHTTPHeaders: { "X-Forwarded-For": "192.0.2.204" } });
   const alicePage = await aliceContext.newPage();
   const bobPage = await bobContext.newPage();
 

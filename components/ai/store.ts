@@ -14,4 +14,5 @@ export const initialChatState: ChatState = {
   chats: [], current: null, turns: [], streaming: false, loading: false, error: "",
 };
 
-export const useAiChat = create<ChatState>(() => initialChatState);
+// Each authenticated workspace owns its state, including any in-flight callbacks.
+export const createChatStore = () => create<ChatState>(() => initialChatState);

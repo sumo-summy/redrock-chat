@@ -8,6 +8,9 @@ export const runtime = "nodejs";
 const chatSelect = { id: true, title: true, updatedAt: true } as const;
 const turnSelect = { id: true, question: true, answer: true, status: true } as const;
 const recentFirst = [{ createdAt: "desc" }, { id: "desc" }] as const;
+const chatId = z.string().uuid("会话地址无效");
+const rename = z.object({ id: chatId, title: z.string().trim().min(1, "请填写会话名称").max(80, "会话名称最多 80 个字符") });
+const available = (now: Date) => ({ OR: [{ generationId: null }, { generationExpiresAt: { lte: now } }] });
 const payload = z.discriminatedUnion("action", [
   z.object({ action: z.literal("send"), chatId: z.string().uuid(), question: z.string().trim().min(1).max(4000) }),
   z.object({ action: z.literal("retry"), chatId: z.string().uuid() }),
@@ -15,22 +18,62 @@ const payload = z.discriminatedUnion("action", [
 
 export const GET = api(async request => {
   const user = await requireUser(request);
-  const id = new URL(request.url).searchParams.get("id");
+  const params = new URL(request.url).searchParams;
+  const id = params.get("id");
+  const before = params.get("before");
   if (!id) {
+    const cursor = before ? await db.aiChat.findFirst({
+      where: { id: chatId.parse(before), userId: user.id }, select: chatSelect,
+    }) : null;
+    if (before && !cursor) throw new HttpError(404, "会话列表已变化，请刷新。");
     return json(await db.aiChat.findMany({
-      where: { userId: user.id }, orderBy: [{ updatedAt: "desc" }, { id: "desc" }], take: 50, select: chatSelect,
+      where: {
+        userId: user.id,
+        ...(cursor && { OR: [
+          { updatedAt: { lt: cursor.updatedAt } }, { updatedAt: cursor.updatedAt, id: { lt: cursor.id } },
+        ] }),
+      },
+      orderBy: [{ updatedAt: "desc" }, { id: "desc" }], take: 50, select: chatSelect,
     }));
   }
+  chatId.parse(id);
   const chat = await db.aiChat.findFirst({
     where: { id, userId: user.id },
-    select: { ...chatSelect, generationExpiresAt: true, turns: { select: turnSelect, orderBy: [...recentFirst], take: 50 } },
+    select: { ...chatSelect, generationExpiresAt: true, turns: {
+      select: turnSelect, orderBy: [...recentFirst], take: 51,
+      ...(before && { cursor: { id: z.string().max(80).parse(before), chatId: id }, skip: 1 }),
+    } },
   });
   if (!chat) throw new HttpError(404, "找不到这个会话");
   const { turns, generationExpiresAt, ...metadata } = chat;
   const running = generationExpiresAt && generationExpiresAt > new Date();
-  return json({ chat: metadata, turns: turns.reverse().map(turn =>
+  return json({ chat: metadata, hasOlder: turns.length > 50, turns: turns.slice(0, 50).reverse().map(turn =>
     turn.status === "GENERATING" && !running ? { ...turn, status: "FAILED" } : turn
   ) });
+});
+
+export const PATCH = api(async request => {
+  const user = await requireUser(request);
+  limit(`ai-manage:${user.id}`);
+  const { id, title } = rename.parse(await readBody(request));
+  const [chat] = await db.aiChat.updateManyAndReturn({
+    where: { id, userId: user.id }, data: { title }, select: chatSelect,
+  });
+  if (!chat) throw new HttpError(404, "找不到这个会话");
+  return json(chat);
+});
+
+export const DELETE = api(async request => {
+  const user = await requireUser(request);
+  limit(`ai-manage:${user.id}`);
+  const id = chatId.parse(new URL(request.url).searchParams.get("id"));
+  const where = { id, userId: user.id };
+  const { count } = await db.aiChat.deleteMany({ where: { ...where, ...available(new Date()) } });
+  if (!count) {
+    if (!await db.aiChat.count({ where })) throw new HttpError(404, "找不到这个会话");
+    throw new HttpError(409, "请等待回复完成后再删除会话。");
+  }
+  return json({ deleted: true });
 });
 
 export const POST = api(async request => {
@@ -53,7 +96,7 @@ export const POST = api(async request => {
     }
     if (!chat) throw new HttpError(404, "找不到这个会话");
     const lock = await tx.aiChat.updateMany({
-      where: { id: chat.id, userId: user.id, OR: [{ generationId: null }, { generationExpiresAt: { lte: now } }] },
+      where: { id: chat.id, userId: user.id, ...available(now) },
       data: { generationId, generationExpiresAt: expires },
     });
     if (!lock.count) throw new HttpError(409, "这段会话正在生成，请稍后重试");
@@ -104,7 +147,7 @@ export const POST = api(async request => {
         status = stop.signal.aborted || request.signal.aborted ? "STOPPED" : "FAILED";
         if (status === "FAILED") {
           error = signal.aborted ? "模型响应超时，可以重试。"
-            : cause instanceof Error && /^模型|^回复/.test(cause.message) ? cause.message : "生成失败，可以重试。";
+            : cause instanceof Error && /^(模型|回复)/.test(cause.message) ? cause.message : "生成失败，可以重试。";
         }
       }
       let turn: AiTurn = { ...started.turn, answer, status };

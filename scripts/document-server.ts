@@ -152,4 +152,7 @@ async function shutdown() {
   await db.$disconnect(); process.exit(0);
 }
 process.once("SIGTERM", () => void shutdown()); process.once("SIGINT", () => void shutdown());
-if (process.env.E2E_RUN_ID && !process.stdin.isTTY) { process.stdin.resume(); process.stdin.once("end", () => void shutdown()); }
+if ((process.env.E2E_RUN_ID || process.env.DOCUMENT_MANAGED === "1") && !process.stdin.isTTY) {
+  process.stdin.resume();
+  process.stdin.once("end", () => void shutdown());
+}

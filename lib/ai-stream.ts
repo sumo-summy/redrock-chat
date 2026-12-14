@@ -5,10 +5,12 @@ export async function* readSse(stream: ReadableStream<Uint8Array>) {
   try {
     while (true) {
       const { done, value } = await reader.read();
-      if (done) break;
-      buffer += decoder.decode(new Uint8Array(value), { stream: true });
+      buffer += decoder.decode(value, { stream: !done });
+      // Some compatible providers close immediately after the last data line.
+      if (done) buffer += "\n\n";
       let separator = /\r?\n\r?\n/.exec(buffer);
       while (separator) {
+        if (separator.index > 1_000_000) throw new Error("流式事件过大");
         const frame = buffer.slice(0, separator.index);
         buffer = buffer.slice(separator.index + separator[0].length);
         const data = frame.split(/\r?\n/).filter(line => line.startsWith("data:"))
@@ -17,6 +19,7 @@ export async function* readSse(stream: ReadableStream<Uint8Array>) {
         separator = /\r?\n\r?\n/.exec(buffer);
       }
       if (buffer.length > 1_000_000) throw new Error("流式事件过大");
+      if (done) break;
     }
   } finally {
     await reader.cancel().catch(() => undefined);

@@ -17,11 +17,14 @@ export function checkOrigin(request: Request) {
 }
 export async function readBody(request: Request) {
   if (!request.headers.get("content-type")?.includes("application/json")) throw new HttpError(415, "请提交 JSON");
-  const reader = request.body?.getReader();
-  if (!reader) throw new HttpError(400, "缺少请求内容");
-  let size = 0; const chunks: Uint8Array[] = [];
-  while (true) { const { done, value } = await reader.read(); if (done) break; size += value.length; if (size > 16000) { await reader.cancel(); throw new HttpError(413, "请求过大"); } chunks.push(value); }
-  try { return JSON.parse(Buffer.concat(chunks).toString("utf8")); } catch { throw new HttpError(400, "JSON 格式不正确"); }
+  if (!request.body) throw new HttpError(400, "缺少请求内容");
+  try {
+    const bytes = await readLimitedBytes(request, 16000);
+    return JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
+  } catch (error) {
+    if (error instanceof BodyTooLargeError) throw new HttpError(413, "请求过大");
+    throw new HttpError(400, "JSON 格式不正确");
+  }
 }
 export async function membership(userId: string, conversationId: string) {
   const member = await db.member.findUnique({ where: { conversationId_userId: { conversationId, userId } }, include: { conversation: true } });
