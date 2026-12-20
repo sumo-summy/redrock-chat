@@ -1,0 +1,7 @@
+{
+  "name": "redrockchat-demo-postgres",
+  "private": true,
+  "dependencies": {
+    "embedded-postgres": "19.0.0-beta.20"
+  }
+}
