@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: redrockchat-demo
+    runtime: node
+    plan: free
+    branch: deploy/render-demo
+    autoDeployTrigger: "off"
+    buildCommand: npm ci --replace-registry-host=always --include=dev --no-audit --no-fund && npx prisma generate && node deploy/render/prepare.mjs && npm run build:mvp
+    startCommand: node deploy/render/start.mjs
+    healthCheckPath: /
+    envVars:
+      - key: NODE_VERSION
+        value: "24.12.0"
+      - key: NEXT_TELEMETRY_DISABLED
+        value: "1"
